@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { Menu } from "lucide-react";
 import { cn } from "cn";
-import ThemeToggle from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -16,8 +15,32 @@ import {
 } from "@/components/ui/sheet";
 import { navLinks, site } from "@/data/portfolio";
 
+// The section in view, to highlight its menu link
+function useActiveSection() {
+  const [active, setActive] = useState("");
+
+  useEffect(() => {
+    // A section is active while it crosses a line 40% down the screen
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const current = entries.find((entry) => entry.isIntersecting);
+        if (current) setActive(current.target.id);
+      },
+      { rootMargin: "-40% 0px -60% 0px" },
+    );
+    document
+      .querySelectorAll("main > section[id]")
+      .forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
+  }, []);
+
+  // The core stack is part of Skills in the menu
+  return active === "core-stack" ? "#skills" : `#${active}`;
+}
+
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
+  const active = useActiveSection();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -30,12 +53,13 @@ export default function Navbar() {
     <header
       className={cn(
         "fixed inset-x-0 top-0 z-20 border-b border-transparent pt-[env(safe-area-inset-top)] transition-colors duration-200",
-        scrolled && "border-border bg-background/80 backdrop-blur-lg",
+        scrolled && "border-border bg-background/90 backdrop-blur-lg",
       )}
     >
+      <div aria-hidden className="scroll-progress absolute inset-x-0 -bottom-px h-0.5 bg-brand" />
       <nav
         aria-label="Main"
-        className="mx-auto flex h-17 max-w-[1088px] items-center justify-between gap-4 px-6"
+        className="page-container flex h-17 items-center justify-between gap-4"
       >
         <a href="#home" className="text-lg font-extrabold tracking-tight whitespace-nowrap">
           {site.wordmark}
@@ -50,7 +74,8 @@ export default function Navbar() {
             <a
               key={link.href}
               href={link.href}
-              className="transition-colors hover:text-foreground"
+              aria-current={active === link.href ? "location" : undefined}
+              className="relative py-1 transition-colors duration-300 after:absolute after:-bottom-1 after:left-1/2 after:size-1.5 after:-translate-x-1/2 after:scale-0 after:rounded-full after:bg-brand after:transition-transform after:duration-300 hover:text-foreground aria-[current]:text-foreground aria-[current]:after:scale-100"
             >
               {link.label}
             </a>
@@ -58,8 +83,7 @@ export default function Navbar() {
         </div>
 
         <div className="flex items-center gap-2.5">
-          <ThemeToggle />
-          <Button asChild size="lg" className="rounded-full font-semibold max-[359px]:hidden">
+          <Button asChild size="lg" className="rounded-full font-semibold max-md:hidden">
             <a href="#contact">Get in touch</a>
           </Button>
 
@@ -86,7 +110,8 @@ export default function Navbar() {
                   <SheetClose asChild key={link.href}>
                     <a
                       href={link.href}
-                      className="border-b py-3.5 font-medium transition-colors hover:text-accent-foreground"
+                      aria-current={active === link.href ? "location" : undefined}
+                      className="border-b py-3.5 font-medium transition-colors hover:text-accent-foreground aria-[current]:font-bold aria-[current]:text-accent-foreground"
                     >
                       {link.label}
                     </a>
